@@ -257,7 +257,7 @@ A related open proposal in CTrees' own toolkit ([ctreeskit#33](https://github.co
 
 ## 5. icechunk-go: how the port is put together
 
-`github.com/solomonsealed/icechunk-go` is a pure-Go reader and writer for Icechunk spec 1, 2 and 2.1. Arrays come from `github.com/solomonsealed/zarr-go`. It builds for `GOOS=js GOARCH=wasm`; this project's Worker, with geozarr-go on top, is 2.9 MB gzipped.
+`github.com/solomonsealed/icechunk-go` is a pure-Go reader and writer for Icechunk spec 1, 2 and 2.1. Arrays come from `github.com/solomonsealed/zarr-go`. It builds for `GOOS=js GOARCH=wasm`; this project's Worker, with geozarr-go on top, is 3.6 MB gzipped.
 
 ### The layers, bottom to top
 
@@ -266,7 +266,7 @@ A related open proposal in CTrees' own toolkit ([ctreeskit#33](https://github.co
    - `httpstore` for HTTP and SigV4 S3 (AWS, R2, MinIO, GCS interop);
    - `cfworker` for R2 bindings and `fetch`.
 2. **`Repository`**. It reads `repo` and caches it for `RepoInfoTTL`. It decodes snapshots and manifests (FlatBuffers) and caches them up to `CacheBytes`. Manifests are searched in place in the FlatBuffer, never expanded into Go structs. That is why a 3.8 MB manifest fits comfortably in a Worker.
-3. **`Session`**: one snapshot, opened `AtBranch`, `AtTag` or `AtSnapshot`. `OpenArray` returns a `*zarr.Array` whose chunks come from the session's manifests.
+3. **`Session`**: one snapshot, opened `AtBranch`, `AtTag`, `AtSnapshot`, or `AtRef` for a name that can be any of them. `icezarr.OpenArray` returns a `*zarr.Array` whose chunks come from the session's manifests.
 4. **zarr-go `Array`**: `Read(start, count)`, NumPy-style `Get`, codecs and sharding. The result is an `NDArray`: little-endian bytes plus a shape. The Worker sends those bytes to the browser untouched.
 
 On top of a `Session`, this project uses [geozarr-go](https://github.com/solomonsealed/geozarr-go). It opens the group as `xarray.open_zarr` does, reads the multiscales layout, finds each level's CRS and transform as rioxarray does, and selects a box's cells as `clip_box` does. Its `icechunksrc` package reads all of that from a session.

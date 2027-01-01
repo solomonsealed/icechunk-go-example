@@ -1,5 +1,5 @@
 // Entry point of the Worker. Files in public/ are served without reaching
-// it; /api/* comes here. It starts the Go WebAssembly module on the first
+// it; /api/* and /zarr/* come here. It starts the Go WebAssembly module on the first
 // request (Workers forbid the randomness and timers the Go runtime needs at
 // startup in global scope), keeps what Go fetches from S3 in Cloudflare's
 // cache, and caches whole API responses.
@@ -49,13 +49,14 @@ function startGo() {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith("/api/")) {
+    const zarr = url.pathname.startsWith("/zarr/");
+    if (!zarr && !url.pathname.startsWith("/api/")) {
       return new Response("Not found", { status: 404 });
     }
     // The Cache API is keyed by URL; the page asks for snapshot ids, so a
     // cached response is never stale.
     const cache = caches.default;
-    let response = await cache.match(request);
+    let response = request.method === "GET" ? await cache.match(request) : undefined;
     if (!response) {
       await startGo();
       response = await globalThis.__goWorkerFetch(request, env, ctx);
@@ -63,7 +64,8 @@ export default {
         ctx.waitUntil(cache.put(request, response.clone()));
       }
     }
-    return compressed(response);
+    // Zarr chunks are compressed already.
+    return zarr ? response : compressed(response);
   },
 };
 
