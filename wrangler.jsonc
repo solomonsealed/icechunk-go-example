@@ -9,8 +9,8 @@
   "compatibility_date": "2026-10-01",
   "observability": { "enabled": true },
 
-  // public/ is the map; only /api/* runs the Go Worker.
-  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  // public/ is the map; only /api/* and /zarr/* run the Go Worker.
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/zarr/*"] },
 
   // No bindings: the Worker reads CTrees' public bucket anonymously.
   "vars": {
@@ -33,7 +33,7 @@
       "name": "geographyart-icechunk",
       "routes": [{ "pattern": "icechunk.geographyart.com", "custom_domain": true }],
       "observability": { "enabled": true },
-      "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+      "assets": { "directory": "./public", "run_worker_first": ["/api/*", "/zarr/*"] },
       "vars": {
         "REPO_BUCKET": "ctrees-agb-100m-global",
         "REPO_PREFIX": "agb_100m_global",

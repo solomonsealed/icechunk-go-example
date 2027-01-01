@@ -7,6 +7,7 @@ import (
 	"time"
 
 	icechunk "github.com/solomonsealed/icechunk-go"
+	"github.com/solomonsealed/icechunk-go/icezarr"
 	"github.com/solomonsealed/icechunk-go/storage"
 	zarr "github.com/solomonsealed/zarr-go"
 )
@@ -76,8 +77,8 @@ func testDataset(t *testing.T) *Dataset {
 	for i := range days {
 		days[i] = time.Date(2000+i, 1, 1, 0, 0, 0, 0, time.UTC).Unix() / 86400
 	}
-	ta, err := w.CreateArray(ctx, "/"+Group+"/time", zarr.ArraySpec{Shape: []uint64{26}, DataType: "int64", DimensionNames: []string{"time"},
-		Attributes: map[string]any{"units": "days since 1970-01-01", "calendar": "proleptic_gregorian"}})
+	ta, err := icezarr.CreateArray(ctx, w, "/"+Group+"/time", zarr.ArraySpec{Shape: []uint64{26}, DataType: "int64", DimensionNames: []string{"time"},
+		Attributes: map[string]any{"units": "days since 1970-01-01", "calendar": "proleptic_gregorian"}}, nil)
 	check(err)
 	nd, err := zarr.FromSlice([]uint64{26}, days)
 	check(err)
@@ -99,11 +100,11 @@ func testDataset(t *testing.T) *Dataset {
 		shape := e["spatial:shape"].([]any)
 		rows, cols := uint64(shape[0].(float64)), uint64(shape[1].(float64))
 		for _, v := range Variables {
-			_, err := w.CreateArray(ctx, path+"/"+v, zarr.ArraySpec{
+			_, err := icezarr.CreateArray(ctx, w, path+"/"+v, zarr.ArraySpec{
 				Shape: []uint64{26, rows, cols}, ChunkShape: []uint64{1, min(rows, 2000), min(cols, 2000)},
 				DataType: "int16", FillValue: int16(-9999), DimensionNames: []string{"time", y, x},
 				Attributes: map[string]any{"_FillValue": -9999, "scale_factor": 0.1, "units": "Mg ha-1", "agb_scale_factor": 10},
-			})
+			}, nil)
 			check(err)
 		}
 	}

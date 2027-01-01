@@ -14,6 +14,7 @@ const RAMP = [[0, "#eef3e2"], [5, "#eef3e2"], [25, "#c6dba3"], [75, "#8fbf6a"], 
 const LOSS = "#c8442b", LOSS_EDGE = "#e9b4aa", GROWTH = "#2b7bb9", GROWTH_EDGE = "#aacae3";
 const CHANGE_END = 150;
 const MERCATOR_LIMIT = 85.0511;
+const RUSTGIS = "https://web.rustgis.app/?blank&";
 
 const state = { ref: "ard-overviews", mode: "change", from: null, meta: null, bbox: null, year: null, region: null, regionError: null, series: null };
 let regionAbort, seriesAbort;
@@ -149,6 +150,7 @@ async function loadMeta() {
     sel.append(g);
   }
   sel.value = state.ref;
+  $("store").href = `${RUSTGIS}zarr=${encodeURIComponent(`${location.origin}/zarr/${dataset.snapshot}`)}`;
   const years = dataset.years;
   $("year").min = years[0];
   $("year").max = years[years.length - 1];
@@ -258,10 +260,15 @@ async function loadRegion() {
   } finally {
     $("meta").classList.remove("loading");
   }
+  const change = state.mode === "change";
   const tif = (v, from) => `/api/region?${query({ year: state.year, ...(from ? { from } : {}), var: v, format: "tif" })}`;
-  $("dl").innerHTML = state.mode === "change"
+  // RustGIS names the layer after the file.
+  const name = change ? `agb-change-${state.from}-${state.year}.tif` : `agb-${state.year}.tif`;
+  const named = `${location.origin}/api/region/${name}?${regionQuery()}`;
+  const rustgis = `<a href="${RUSTGIS}data=${encodeURIComponent(named)}" target="_blank" rel="noopener" title="Open this box in RustGIS">RustGIS</a>`;
+  $("dl").innerHTML = rustgis + (change
     ? `<a href="${tif("agb", state.from)}" download title="Change in biomass, ${state.from}–${state.year}">change.tif</a><a href="${tif("agb")}" download>agb.tif</a>`
-    : `<a href="${tif("agb")}" download>agb.tif</a><a href="${tif("uncertainty")}" download title="Uncertainty (residual standard error)">±.tif</a>`;
+    : `<a href="${tif("agb")}" download>agb.tif</a><a href="${tif("uncertainty")}" download title="Uncertainty (residual standard error)">±.tif</a>`);
 }
 
 function regionQuery() {
